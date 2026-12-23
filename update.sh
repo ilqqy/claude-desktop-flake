@@ -36,9 +36,14 @@ gpg --with-colons --fingerprint | grep -q "^fpr:::::::::$FINGERPRINT:$" \
   || die "signing key fingerprint is not $FINGERPRINT"
 
 curl -fsSL -o "$work/InRelease" "$REPO/dists/stable/InRelease"
-gpg --quiet --status-fd 1 --output "$work/Release" --decrypt "$work/InRelease" 2>/dev/null \
-  | grep -q "^\[GNUPG:\] VALIDSIG $FINGERPRINT " \
-  || die "InRelease signature does not verify against $FINGERPRINT"
+if ! gpg --quiet --status-fd 1 --output "$work/Release" --decrypt "$work/InRelease" 2>/dev/null \
+  | grep -q "^\[GNUPG:\] VALIDSIG $FINGERPRINT "; then
+  curl -fsSL -o "$work/Release" "$REPO/dists/stable/Release"
+  curl -fsSL -o "$work/Release.gpg" "$REPO/dists/stable/Release.gpg"
+  gpg --quiet --status-fd 1 --verify "$work/Release.gpg" "$work/Release" 2>/dev/null \
+    | grep -q "^\[GNUPG:\] VALIDSIG $FINGERPRINT " \
+    || die "Release signature does not verify against $FINGERPRINT"
+fi
 
 # Newest version that exists for every architecture
 for system in "${!ARCHES[@]}"; do
