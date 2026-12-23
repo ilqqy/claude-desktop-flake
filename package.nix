@@ -233,6 +233,24 @@ let
     };
   };
 
+  # Claude Desktop >= 19.x narrows process.env.PATH on startup to root-owned
+  # system directories (stashing the original PATH in CLAUDE_DESKTOP_STARTED_PATH).
+  # On NixOS that drops Home Manager profile dirs (/etc/profiles/per-user/$USER/bin,
+  # ~/.nix-profile/bin), breaking xdg-open for user-installed browsers whose
+  # .desktop Exec= is a bare command name. Restore PATH in the FHS xdg-open
+  # wrapper and drop CHROME_DESKTOP so Chromium-based browsers don't mistake
+  # themselves for the claude:// handler.
+  xdgUtils = runCommand "claude-desktop-xdg-utils" { nativeBuildInputs = [ makeWrapper ]; } ''
+    mkdir -p $out/bin
+    for f in ${xdg-utils}/bin/*; do
+      ln -s "$f" "$out/bin/$(basename "$f")"
+    done
+    rm "$out/bin/xdg-open"
+    makeWrapper ${xdg-utils}/bin/xdg-open $out/bin/xdg-open \
+      --unset CHROME_DESKTOP \
+      --run 'if [[ -n "''${CLAUDE_DESKTOP_STARTED_PATH:-}" ]]; then export PATH="$CLAUDE_DESKTOP_STARTED_PATH"; fi'
+  '';
+
   # Cowork probes these exact firmware paths and wants CODE+VARS side by side.
   ovmfCompat = runCommand "claude-desktop-ovmf-compat" { } (
     if stdenv.hostPlatform.isx86_64 then
@@ -277,7 +295,7 @@ buildFHSEnv {
       socat
       systemd
       uv
-      xdg-utils
+      xdgUtils
     ]
     ++ lib.optionals withCowork [
       ovmfCompat
