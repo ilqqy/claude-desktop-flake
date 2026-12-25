@@ -1,0 +1,48 @@
+name: Update Claude Desktop
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+
+      # Verifies Anthropic's signature and hashes; does nothing if up to date.
+      - name: Check for a new release
+        id: update
+        run: |
+          version() { sed -n 's/^  version = "\(.*\)";$/\1/p' package.nix; }
+          old=$(version)
+          ./update.sh
+          new=$(version)
+          if [[ "$old" != "$new" ]]; then
+            echo "message=claude-desktop: $old -> $new" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and check
+        if: steps.update.outputs.message != ''
+        run: nix flake check --print-build-logs
+
+      - name: Commit and push
+        if: steps.update.outputs.message != ''
+        env:
+          MESSAGE: ${{ steps.update.outputs.message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$MESSAGE" -- package.nix
+          git push

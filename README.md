@@ -229,6 +229,11 @@ natively. With `NIXOS_OZONE_WL=1` set, the wrapper also passes:
 
 ## Updating
 
+A [GitHub Actions workflow](.github/workflows/update.yml) runs `update.sh` every 6 hours. When there is a
+new release, it builds the package and pushes the bump to `main` only if the build passes.
+
+To do it by hand:
+
 ```sh
 ./update.sh          # bump package.nix to the latest release
 ./update.sh --check  # exit 1 if an update is available (handy for CI)
@@ -319,6 +324,7 @@ nix flake check  # build + formatting check
 | `flake.nix` | `packages`, `apps`, `overlays`, `devShells`, `formatter`, `checks` |
 | `package.nix` | `.deb` unpacking, `autoPatchelfHook`, Wayland wrapper, FHS env |
 | `update.sh` | bumps version and hashes from the signed apt index |
+| `.github/workflows/update.yml` | runs `update.sh` on a schedule, builds and pushes the bump |
 | `assets/banner.svg` | animated header (CSS/SMIL, honours `prefers-reduced-motion`) |
 
 ## Disclaimer
