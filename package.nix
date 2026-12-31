@@ -86,15 +86,15 @@
 
 let
   # BEGIN update.sh — this block is rewritten by ./update.sh, do not edit by hand
-  version = "20.10192.1";
+  version = "20.12914.0";
   srcs = {
     x86_64-linux = {
       arch = "amd64";
-      hash = "sha256-DJz/qqGj0PjlK5UDUe65M48RCmfr8qLf7bAXrtBaK2E=";
+      hash = "sha256-66I/HywV6Ts1gVin9qdFB7hl93x6q91W2NeuyrAfBro=";
     };
     aarch64-linux = {
       arch = "arm64";
-      hash = "sha256-dCVT/kyLJ0CKVKsC5eA2boo+E1GIlmOW2p5Iz5j0Jz4=";
+      hash = "sha256-r33iEuFbKpMRhZfTwEZCjsNDPWg5X0ZDpfywKU/g2xQ=";
     };
   };
   # END update.sh
